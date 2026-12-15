@@ -215,6 +215,16 @@
   transform: translateY(clamp(0px, 4.05vw, 46px));
 }
 
+.walking-person {
+  grid-column: 1;
+  justify-self: center;
+  width: 100%;
+  height: clamp(200px, 23vw, 300px);
+  object-fit: contain;
+  object-position: center;
+  pointer-events: none;
+}
+
 .hero-copy {
   grid-column: 2;
   max-width: 545px;
@@ -459,6 +469,10 @@
   .hero-copy {
     max-width: 510px;
     grid-column: 1;
+  }
+
+  .walking-person {
+    height: min(50vw, 190px);
   }
 
   .hero-copy h1 {

@@ -3,6 +3,7 @@ import DotWave from './DotWave'
 import './App.css'
 
 const navigationItems = ['Home', 'About', 'Gallery', 'Blog', 'Pages', 'Contact']
+const walkingAnimationUrl = `${import.meta.env.BASE_URL}walking-avatar-transparent.webp`
 
 function BrandMark() {
   return (
@@ -104,6 +105,12 @@ function App() {
           <DotWave paused={wavePaused} />
           <div className="hero-shade" aria-hidden="true" />
           <div className="hero-content">
+            <img
+              className="walking-person"
+              src={walkingAnimationUrl}
+              alt=""
+              aria-hidden="true"
+            />
             <div className="hero-copy" id="about">
               <h1 id="hero-title">B.Tech Graduate | Aspiring Software Engineer</h1>
               <h2>Turning Knowledge into Innovation</h2>
