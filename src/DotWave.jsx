@@ -13,15 +13,20 @@ function DotWave({ paused }) {
 
     const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)')
     let reducedMotion = motionPreference.matches
-    let animationFrame = 0
+    let animationFrame = null
+    let lastDrawTime = 0
     let width = 0
     let height = 0
 
     const draw = (time) => {
+      if (width <= 0 || height <= 0) {
+        return
+      }
+
       context.clearRect(0, 0, width, height)
 
-      const columns = Math.min(60, Math.max(32, Math.round(width / 18)))
-      const rows = 30
+      const columns = Math.min(40, Math.max(20, Math.round(width / 28)))
+      const rows = 20
       const points = []
       const movement = reducedMotion ? 0 : time * 0.00055
 
@@ -47,13 +52,13 @@ function DotWave({ paused }) {
           const y = height * 0.04 + depthCurve * height * 0.96 + ripple
           const edgeFade = Math.max(0, 1 - Math.max(0, Math.abs(across) - 0.9) * 1.5)
           const pulse = 0.5 + 0.5 * Math.sin(column * 0.57 + row * 0.83 - movement * 1.8)
-          const opacity = (0.2 + pulse * 0.45) * (0.3 + depth * 0.7) * edgeFade
+          const opacity = (0.08 + pulse * 0.22) * (0.3 + depth * 0.7) * edgeFade
 
           rowPoints.push({
             x,
             y,
             opacity,
-            radius: 0.85 + depth * 1.5,
+            radius: 0.7 + depth * 1.1,
           })
         }
 
@@ -62,8 +67,8 @@ function DotWave({ paused }) {
 
       context.lineCap = 'round'
       context.lineJoin = 'round'
-      context.shadowColor = 'rgba(125, 160, 255, 0.38)'
-      const waveBands = 8
+      context.shadowBlur = 0
+      const waveBands = 5
       const waveSegments = columns * 2
       for (let band = 0; band < waveBands; band += 1) {
         const depth = band / (waveBands - 1)
@@ -95,17 +100,14 @@ function DotWave({ paused }) {
         for (let segment = 1; segment < rowPoints.length; segment += 1) {
           context.lineTo(rowPoints[segment].x, rowPoints[segment].y)
         }
-        context.shadowBlur = 8
         context.lineWidth = 2.2 + depth * 0.8
-        context.strokeStyle = `rgba(118, 157, 255, ${0.04 + depth * 0.08})`
+        context.strokeStyle = `rgba(118, 157, 255, ${0.02 + depth * 0.045})`
         context.stroke()
-        context.shadowBlur = 3
         context.lineWidth = 0.65
-        context.strokeStyle = `rgba(218, 228, 255, ${0.04 + depth * 0.08})`
+        context.strokeStyle = `rgba(218, 228, 255, ${0.02 + depth * 0.04})`
         context.stroke()
       }
 
-      context.shadowBlur = 8
       for (let row = 0; row < rows; row += 1) {
         context.beginPath()
         context.moveTo(points[row][0].x, points[row][0].y)
@@ -114,13 +116,11 @@ function DotWave({ paused }) {
         }
         const depth = row / (rows - 1)
         context.lineWidth = 3.2
-        context.strokeStyle = `rgba(106, 145, 255, ${0.02 + depth * 0.05})`
+        context.strokeStyle = `rgba(106, 145, 255, ${0.01 + depth * 0.025})`
         context.stroke()
-        context.shadowBlur = 4
         context.lineWidth = 0.8
-        context.strokeStyle = `rgba(205, 218, 255, ${0.04 + depth * 0.1})`
+        context.strokeStyle = `rgba(205, 218, 255, ${0.015 + depth * 0.05})`
         context.stroke()
-        context.shadowBlur = 8
       }
 
       for (let column = 0; column < columns; column += 1) {
@@ -131,43 +131,67 @@ function DotWave({ paused }) {
         }
         const across = Math.abs(column / (columns - 1) - 0.5) * 2
         context.lineWidth = 2.4
-        context.strokeStyle = `rgba(106, 145, 255, ${0.02 + (1 - across) * 0.04})`
+        context.strokeStyle = `rgba(106, 145, 255, ${0.01 + (1 - across) * 0.02})`
         context.stroke()
-        context.shadowBlur = 3
         context.lineWidth = 0.65
-        context.strokeStyle = `rgba(205, 218, 255, ${0.04 + (1 - across) * 0.08})`
+        context.strokeStyle = `rgba(205, 218, 255, ${0.015 + (1 - across) * 0.04})`
         context.stroke()
-        context.shadowBlur = 8
       }
 
-      context.shadowBlur = 0
+      const opacityGroups = Array.from({ length: 12 }, () => [])
       for (const row of points) {
         for (const point of row) {
           if (point.opacity <= 0.01) {
             continue
           }
 
-          context.beginPath()
-          context.arc(point.x, point.y, point.radius, 0, Math.PI * 2)
-          context.shadowColor = 'rgba(133, 168, 255, 0.5)'
-          context.shadowBlur = point.opacity > 0.35 ? 6 : 2
-          context.fillStyle = `rgba(255, 255, 255, ${point.opacity})`
-          context.fill()
+          const opacityGroup = Math.min(11, Math.floor((point.opacity / 0.3) * 12))
+          opacityGroups[opacityGroup].push(point)
         }
       }
-      context.shadowBlur = 0
+
+      for (let groupIndex = 0; groupIndex < opacityGroups.length; groupIndex += 1) {
+        const group = opacityGroups[groupIndex]
+        if (group.length === 0) {
+          continue
+        }
+
+        context.beginPath()
+        for (const point of group) {
+          context.moveTo(point.x + point.radius, point.y)
+          context.arc(point.x, point.y, point.radius, 0, Math.PI * 2)
+        }
+        context.fillStyle = `rgba(255, 255, 255, ${((groupIndex + 0.5) / opacityGroups.length) * 0.3})`
+        context.fill()
+      }
+    }
+
+    const stopAnimation = () => {
+      if (animationFrame !== null) {
+        window.cancelAnimationFrame(animationFrame)
+        animationFrame = null
+      }
     }
 
     const render = (time) => {
-      draw(time)
-      if (!reducedMotion && !paused) {
+      animationFrame = null
+      if (time - lastDrawTime >= 1000 / 30 || lastDrawTime === 0) {
+        draw(time)
+        lastDrawTime = time
+      }
+      if (!reducedMotion && !paused && !document.hidden) {
         animationFrame = window.requestAnimationFrame(render)
       }
     }
 
+    const scheduleRender = () => {
+      stopAnimation()
+      animationFrame = window.requestAnimationFrame(render)
+    }
+
     const resize = () => {
       const bounds = canvas.getBoundingClientRect()
-      const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5)
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.25)
 
       width = bounds.width
       height = bounds.height
@@ -175,29 +199,33 @@ function DotWave({ paused }) {
       canvas.height = Math.round(height * pixelRatio)
       context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0)
 
-      if (animationFrame) {
-        window.cancelAnimationFrame(animationFrame)
-      }
-      animationFrame = window.requestAnimationFrame(render)
+      scheduleRender()
     }
 
     const updateMotionPreference = () => {
       reducedMotion = motionPreference.matches
-      if (animationFrame) {
-        window.cancelAnimationFrame(animationFrame)
+      scheduleRender()
+    }
+
+    const updateVisibility = () => {
+      if (document.hidden) {
+        stopAnimation()
+      } else {
+        scheduleRender()
       }
-      animationFrame = window.requestAnimationFrame(render)
     }
 
     const resizeObserver = new ResizeObserver(resize)
     resizeObserver.observe(canvas)
     motionPreference.addEventListener('change', updateMotionPreference)
+    document.addEventListener('visibilitychange', updateVisibility)
     resize()
 
     return () => {
       resizeObserver.disconnect()
       motionPreference.removeEventListener('change', updateMotionPreference)
-      window.cancelAnimationFrame(animationFrame)
+      document.removeEventListener('visibilitychange', updateVisibility)
+      stopAnimation()
     }
   }, [paused])
 

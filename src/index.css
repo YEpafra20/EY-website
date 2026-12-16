@@ -1,7 +1,7 @@
 :root {
   font-family: "Segoe UI", Arial, sans-serif;
-  color: #f6f6f8;
-  background: #111114;
+  color: #211c26;
+  background: #080808;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -26,11 +26,13 @@ body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
-  padding-top: 8px;
+  padding: 0;
 }
 
 button,
-a {
+a,
+input,
+select {
   font: inherit;
 }
 
